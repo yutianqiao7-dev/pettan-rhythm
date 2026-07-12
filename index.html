@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ぺったんリズム・コレクション</title>
+<style>
+  :root{
+    --night:#23275A;
+    --moon:#FFDF8C;
+    --sakura:#F7A8BC;
+    --accent:#E8506B;
+    --ink:#1C1F45;
+    --cream:#FFF4DC;
+    --gold:#FFC93C;
+    --text:#FFF9EC;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  #stage{
+    position:fixed;inset:0;overflow:hidden;
+    background:var(--night);
+    font-family:'Hiragino Maru Gothic ProN','BIZ UDPGothic','Yu Gothic UI','Meiryo',system-ui,sans-serif;
+    color:var(--text);
+    touch-action:none;
+    user-select:none;-webkit-user-select:none;
+    -webkit-tap-highlight-color:transparent;
+    overscroll-behavior:none;
+  }
+  svg{display:block}
+  #scene{position:absolute;inset:0;width:100%;height:100%}
+
+  /* ---- scene animation states ---- */
+  .kine{
+    transform-box:fill-box;
+    transform-origin:50% 96%;
+    transform:rotate(-24deg);
+    transition:transform .18s cubic-bezier(.34,1.56,.64,1);
+  }
+  .rab.pound .kine{
+    transform:rotate(58deg);
+    transition-duration:.055s;
+  }
+  .rab .torso{
+    transform-box:fill-box;transform-origin:50% 100%;
+    transition:transform .16s ease-out;
+  }
+  .rab.pound .torso{transform:translateY(4px) scaleY(.96);transition-duration:.055s}
+  #targetG{
+    transform-box:fill-box;transform-origin:50% 100%;
+    transition:transform .16s cubic-bezier(.34,1.56,.64,1);
+  }
+  #targetG.sq{transform:scale(1.2,.55);transition-duration:.05s}
+  #targetG.sqbig{transform:scale(1.42,.4);transition-duration:.05s}
+  #targetG.wob{animation:wob .4s ease-out}
+  @keyframes wob{25%{transform:translateX(-5px) rotate(-4deg)}55%{transform:translateX(4px) rotate(3deg)}}
+  .star{animation:tw 2.6s ease-in-out infinite}
+  @keyframes tw{50%{opacity:.15}}
+
+  /* ---- outlined pop text ---- */
+  .otl{position:relative;z-index:0;color:var(--text)}
+  .otl::before{
+    content:attr(data-text);position:absolute;inset:0;z-index:-1;
+    -webkit-text-stroke:.24em var(--ink);color:var(--ink);
+  }
+
+  /* ---- HUD ---- */
+  #hud{
+    position:absolute;top:0;left:0;right:0;
+    padding:calc(10px + env(safe-area-inset-top)) 16px 0;
+    display:flex;justify-content:space-between;align-items:flex-start;
+    font-weight:800;pointer-events:none;
+    font-variant-numeric:tabular-nums;
+  }
+  #hud[hidden]{display:none}
+  #prog{position:absolute;top:0;left:0;height:4px;background:var(--gold);width:0%}
+  #score{font-size:22px}
+  #combo{font-size:18px;color:var(--gold);min-height:24px;text-align:right}
+  #quitBtn{
+    position:absolute;top:calc(44px + env(safe-area-inset-top));right:12px;
+    width:34px;height:34px;border-radius:50%;
+    background:rgba(28,31,69,.7);color:var(--text);
+    border:2px solid rgba(255,244,220,.5);
+    font:inherit;font-weight:800;font-size:15px;line-height:1;cursor:pointer;
+  }
+  #quitBtn[hidden]{display:none}
+
+  /* ---- bubbles & judgements ---- */
+  #bubble{
+    position:absolute;top:31%;left:50%;translate:-50% 0;
+    background:var(--cream);color:var(--ink);
+    font-weight:800;font-size:clamp(20px,6vw,30px);
+    padding:8px 20px;border-radius:18px;border:3px solid var(--ink);
+    opacity:0;scale:.6;pointer-events:none;white-space:nowrap;
+  }
+  #bubble::after{
+    content:'';position:absolute;left:50%;bottom:-11px;translate:-50% 0;
+    border:8px solid transparent;border-top-color:var(--ink);border-bottom:0;
+  }
+  #bubble.on{animation:pop .5s ease-out both}
+  @keyframes pop{0%{opacity:0;scale:.5}18%{opacity:1;scale:1.12}30%{scale:1}80%{opacity:1;scale:1}100%{opacity:0;scale:1}}
+  #judge{
+    position:absolute;top:44%;left:50%;translate:-50% 0;
+    font-weight:900;font-size:clamp(30px,9vw,44px);
+    opacity:0;pointer-events:none;white-space:nowrap;
+  }
+  #judge.on{animation:jpop .55s ease-out both}
+  @keyframes jpop{0%{opacity:0;translate:-50% 14px;scale:.7}20%{opacity:1;translate:-50% 0;scale:1.1}35%{scale:1}75%{opacity:1}100%{opacity:0;translate:-50% -10px}}
+  #judge.p{color:var(--gold)}
+  #judge.g{color:#9AD8FF}
+  #judge.m{color:#C9CBE8}
+  #hint{
+    position:absolute;bottom:9%;left:50%;translate:-50% 0;
+    background:rgba(20,23,59,.75);border:2px solid rgba(255,244,220,.35);
+    color:var(--text);font-weight:700;font-size:clamp(13px,3.8vw,16px);
+    padding:8px 16px;border-radius:999px;white-space:nowrap;
+    opacity:0;transition:opacity .4s;pointer-events:none;
+  }
+  #hint.on{opacity:1}
+
+  /* ---- screens ---- */
+  .screen{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:18px;
+    background:rgba(20,23,59,.6);
+    padding:20px;text-align:center;
+    overflow-y:auto;
+  }
+  .screen[hidden]{display:none}
+  #logo{display:flex;flex-direction:column;align-items:center;gap:0}
+  #logo .l1{font-size:clamp(34px,10vw,48px);font-weight:900;letter-spacing:.02em;rotate:-3deg}
+  #logo .l2{font-size:clamp(19px,5.5vw,26px);font-weight:800;color:var(--gold);rotate:-3deg}
+  #logo .sub{margin-top:8px;font-size:clamp(13px,3.8vw,16px);font-weight:700;opacity:.9;letter-spacing:.12em}
+  #menuGrid{
+    display:grid;grid-template-columns:repeat(2,1fr);gap:9px;
+    width:min(92vw,380px);
+  }
+  .card{
+    background:rgba(20,23,59,.85);
+    border:2px solid rgba(255,244,220,.35);border-radius:16px;
+    padding:9px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;
+    color:var(--text);font:inherit;font-weight:800;cursor:pointer;
+    transition:translate .06s;
+  }
+  .card:active{translate:0 2px;border-color:var(--gold)}
+  .card .ic{font-size:27px;line-height:1.2}
+  .card .nm{font-size:13px}
+  .card .bs{font-size:11px;color:var(--gold);min-height:15px;font-weight:700;font-variant-numeric:tabular-nums}
+  .bIcon{font-size:54px;line-height:1}
+  .bName{font-size:clamp(26px,8vw,36px);font-weight:900}
+  .howto{
+    background:rgba(20,23,59,.85);border:2px solid rgba(255,244,220,.3);
+    border-radius:18px;padding:13px 18px;max-width:340px;
+    font-size:clamp(13px,3.8vw,15px);font-weight:700;line-height:2;text-align:left;
+  }
+  .howto b{color:var(--gold)}
+  .btn{
+    font:inherit;font-weight:900;font-size:clamp(19px,5.5vw,23px);
+    background:var(--accent);color:var(--text);
+    border:3px solid var(--ink);border-radius:999px;
+    padding:14px 44px;cursor:pointer;
+    box-shadow:0 6px 0 var(--ink);
+    transition:translate .06s,box-shadow .06s;
+  }
+  .btn:active{translate:0 5px;box-shadow:0 1px 0 var(--ink)}
+  .btn.ghost{background:#3A3F73;font-size:clamp(15px,4.5vw,17px);padding:10px 28px}
+  .btnrow{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+
+  /* ---- results ---- */
+  #panel{
+    background:var(--cream);color:#3A2E20;
+    border-radius:22px;border:3px solid var(--ink);
+    padding:22px 28px 26px;width:min(88vw,360px);
+    display:flex;flex-direction:column;align-items:center;gap:12px;
+    box-shadow:0 10px 0 rgba(0,0,0,.3);
+  }
+  #panel h2{font-size:17px;letter-spacing:.18em;color:#8A6A45}
+  #rank{
+    font-size:clamp(28px,8vw,38px);font-weight:900;color:var(--accent);
+    border:4px solid var(--accent);border-radius:14px;padding:5px 20px;rotate:-7deg;
+    scale:0;margin:4px 0 0;
+  }
+  #rank.on{animation:stamp .45s cubic-bezier(.2,2.2,.5,1) .55s both}
+  @keyframes stamp{0%{scale:2.6;opacity:0;rotate:6deg}100%{scale:1;opacity:1;rotate:-7deg}}
+  #newBest{
+    font-size:13px;font-weight:900;color:var(--gold);
+    background:var(--ink);border-radius:999px;padding:4px 14px;
+  }
+  #newBest[hidden]{display:none}
+  #stats{width:100%;font-weight:800;font-size:15px;display:flex;flex-direction:column;gap:5px;font-variant-numeric:tabular-nums}
+  #stats div{display:flex;justify-content:space-between}
+  #stats .tp{color:#C9922A}
+  #stats .tg{color:#3E7DB8}
+  #stats .tm{color:#A0715F}
+  #fscore{font-size:22px;font-weight:900;border-top:2px dashed #C8B08A;padding-top:8px;margin-top:2px}
+
+  @media (prefers-reduced-motion:reduce){
+    .star{animation:none}
+    .kine,.rab .torso,#targetG{transition-duration:.01s}
+  }
+</style>
+
+<div id="stage">
+  <svg id="scene" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="gr-mochi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14173B"/><stop offset="1" stop-color="#2B2F6B"/></linearGradient>
+      <linearGradient id="gr-yaki"  x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241633"/><stop offset="1" stop-color="#4A2A44"/></linearGradient>
+      <linearGradient id="gr-ninja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F2830"/><stop offset="1" stop-color="#1C4450"/></linearGradient>
+      <linearGradient id="gr-frog"  x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#132E28"/><stop offset="1" stop-color="#245244"/></linearGradient>
+      <linearGradient id="gr-sushi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1E3C4"/><stop offset="1" stop-color="#F7EDD6"/></linearGradient>
+      <linearGradient id="gr-taiko" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171B3E"/><stop offset="1" stop-color="#31234F"/></linearGradient>
+      <linearGradient id="gr-space" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B0722"/><stop offset="1" stop-color="#221452"/></linearGradient>
+      <linearGradient id="gr-mole"  x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FCBEE"/><stop offset="1" stop-color="#BCE7F7"/></linearGradient>
+      <linearGradient id="gr-cheer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2A03C"/><stop offset="1" stop-color="#E85C5C"/></linearGradient>
+      <linearGradient id="gr-robot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232936"/><stop offset="1" stop-color="#39424F"/></linearGradient>
+    </defs>
+    <g id="world"></g>
+  </svg>
+
+  <div id="prog"></div>
+  <div id="hud" hidden>
+    <div id="score" class="otl" data-text="0">0</div>
+    <div id="combo"></div>
+  </div>
+  <button id="quitBtn" hidden>✕</button>
+  <div id="bubble"></div>
+  <div id="judge" class="otl" data-text=""></div>
+  <div id="hint"></div>
+
+  <div id="menu" class="screen">
+    <div id="logo">
+      <div class="l1 otl" data-text="ぺったん">ぺったん</div>
+      <div class="l2 otl" data-text="リズム">リズム</div>
+      <div class="sub">〜 リズムゲーム 10連発! 〜</div>
+    </div>
+    <div id="menuGrid"></div>
+  </div>
+
+  <div id="brief" class="screen" hidden>
+    <div class="bIcon" id="bIcon"></div>
+    <div class="bName otl" id="bName" data-text=""></div>
+    <div class="howto" id="bDesc"></div>
+    <button id="bStart" class="btn">スタート!</button>
+    <button id="bBack" class="btn ghost">もどる</button>
+  </div>
+
+  <div id="result" class="screen" hidden>
+    <div id="panel">
+      <h2 id="rTitle">おつかれさま!</h2>
+      <div id="rank">ハイレベル!</div>
+      <div id="newBest" hidden>★ ベストこうしん!</div>
+      <div id="stats">
+        <div class="tp"><span>あっぱれ!</span><span id="cp">0</span></div>
+        <div class="tg"><span>まずまず</span><span id="cg">0</span></div>
+        <div class="tm"><span>あちゃー…</span><span id="cm">0</span></div>
+        <div id="fscore"><span>スコア</span> <span id="fs">0</span></div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button id="againBtn" class="btn">もういちど!</button>
+      <button id="menuBtn" class="btn ghost">メニューへ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const stage=$('#stage'),hud=$('#hud'),scoreEl=$('#score'),comboEl=$('#combo'),
+      progEl=$('#prog'),bubbleEl=$('#bubble'),judgeEl=$('#judge'),hintEl=$('#hint'),
+      menuScr=$('#menu'),briefScr=$('#brief'),resultScr=$('#result'),
+      world=$('#world'),quitBtn=$('#quitBtn');
+let rabL=null,rabR=null,targetG=null,fxG=null;
+
+/* ================= audio ================= */
+let AC=null,master=null,noiseBuf=null;
+function initAudio(){
+  if(AC)return;
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain();master.gain.value=.9;master.connect(AC.destination);
+  noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);
+  const d=noiseBuf.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+}
+const midi2f=m=>440*Math.pow(2,(m-69)/12);
+function tone(t,o){
+  const{type='sine',f0,f1=0,dur=.2,g=.2}=o;
+  const osc=AC.createOscillator(),gn=AC.createGain();
+  osc.type=type;
+  osc.frequency.setValueAtTime(f0,t);
+  if(f1)osc.frequency.exponentialRampToValueAtTime(f1,t+dur*.8);
+  gn.gain.setValueAtTime(.0001,t);
+  gn.gain.linearRampToValueAtTime(g,t+.006);
+  gn.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  osc.connect(gn);gn.connect(master);
+  osc.start(t);osc.stop(t+dur+.05);
+}
+function noiseHit(t,o){
+  const{dur=.08,g=.2,type='bandpass',f=800,q=1}=o;
+  const src=AC.createBufferSource(),fl=AC.createBiquadFilter(),gn=AC.createGain();
+  src.buffer=noiseBuf;
+  fl.type=type;fl.frequency.value=f;fl.Q.value=q;
+  gn.gain.setValueAtTime(.0001,t);
+  gn.gain.linearRampToValueAtTime(g,t+.004);
+  gn.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  src.connect(fl);fl.connect(gn);gn.connect(master);
+  src.start(t);src.stop(t+dur+.05);
+}
+/* per-game cue / hit sounds */
+const SE={
+  don:{
+    cue:t=>{tone(t,{f0:170,f1:60,dur:.17,g:.5});noiseHit(t,{dur:.05,g:.16,type:'lowpass',f:420});},
+    hit:(t,big)=>{tone(t,{f0:big?210:190,f1:big?48:55,dur:big?.32:.2,g:big?.85:.6});
+      noiseHit(t,{dur:.05,g:.2,type:'lowpass',f:420});
+      if(big)noiseHit(t,{dur:.035,g:.22,type:'highpass',f:3200});}},
+  sizzle:{
+    cue:t=>{noiseHit(t,{dur:.04,g:.14,type:'highpass',f:4000});tone(t,{type:'square',f0:620,dur:.05,g:.07});},
+    hit:(t,big)=>{noiseHit(t,{dur:big?.3:.16,g:.3,type:'lowpass',f:1200});
+      tone(t,{f0:430,f1:250,dur:.1,g:.25});
+      if(big)noiseHit(t,{dur:.25,g:.2,type:'highpass',f:2500});}},
+  slash:{
+    cue:t=>noiseHit(t,{dur:.08,g:.13,type:'highpass',f:5000}),
+    hit:(t,big)=>{noiseHit(t,{dur:.14,g:.3,type:'highpass',f:2600});
+      tone(t,{type:'sawtooth',f0:520,f1:140,dur:.12,g:.14});
+      if(big)tone(t,{f0:180,f1:50,dur:.3,g:.5});}},
+  croak:{
+    cue:t=>tone(t,{type:'sawtooth',f0:140,f1:100,dur:.1,g:.18}),
+    hit:(t,big)=>{tone(t,{type:'sawtooth',f0:150,f1:95,dur:.12,g:.3});
+      tone(t+.05,{type:'sawtooth',f0:175,f1:110,dur:.1,g:.22});
+      if(big)tone(t+.12,{type:'sawtooth',f0:205,f1:120,dur:.15,g:.25});}},
+  peta:{
+    cue:t=>{noiseHit(t,{dur:.04,g:.18,type:'lowpass',f:700});tone(t,{type:'triangle',f0:300,f1:230,dur:.06,g:.16});},
+    hit:(t,big)=>{noiseHit(t,{dur:.06,g:.3,type:'lowpass',f:700});
+      tone(t,{type:'triangle',f0:330,f1:220,dur:.09,g:.3});
+      if(big)tone(t,{f0:520,f1:260,dur:.18,g:.2});}},
+  taiko:{
+    cue:t=>{tone(t,{f0:160,f1:55,dur:.15,g:.42});noiseHit(t,{dur:.03,g:.14,type:'bandpass',f:1800,q:3});},
+    hit:(t,big)=>{tone(t,{f0:150,f1:42,dur:big?.42:.26,g:big?.95:.75});
+      noiseHit(t,{dur:.06,g:.25,type:'lowpass',f:300});
+      if(big)noiseHit(t,{dur:.04,g:.2,type:'bandpass',f:1800,q:3});}},
+  zap:{
+    cue:t=>tone(t,{type:'square',f0:300,f1:520,dur:.08,g:.12}),
+    hit:(t,big)=>{tone(t,{type:'sawtooth',f0:900,f1:170,dur:.16,g:.2});
+      tone(t,{f0:1250,dur:.07,g:.11});
+      if(big)tone(t,{type:'sawtooth',f0:1500,f1:110,dur:.32,g:.22});}},
+  ponk:{
+    cue:t=>tone(t,{f0:900,f1:1250,dur:.07,g:.1}),
+    hit:(t,big)=>{tone(t,{type:'triangle',f0:430,f1:170,dur:.13,g:.4});
+      noiseHit(t,{dur:.04,g:.16,type:'lowpass',f:500});
+      if(big)tone(t,{type:'triangle',f0:600,f1:150,dur:.3,g:.35});}},
+  clap:{
+    cue:t=>noiseHit(t,{dur:.04,g:.15,type:'bandpass',f:1500,q:2}),
+    hit:(t,big)=>{noiseHit(t,{dur:.06,g:.35,type:'bandpass',f:1100,q:1.5});
+      noiseHit(t+.02,{dur:.05,g:.25,type:'bandpass',f:1500,q:2});
+      if(big)noiseHit(t+.05,{dur:.2,g:.2,type:'bandpass',f:900,q:1});}},
+  clank:{
+    cue:t=>tone(t,{type:'square',f0:240,dur:.06,g:.12}),
+    hit:(t,big)=>{tone(t,{type:'square',f0:170,f1:90,dur:.14,g:.28});
+      noiseHit(t,{dur:.05,g:.2,type:'highpass',f:5000});
+      tone(t,{f0:80,f1:45,dur:.22,g:.4});
+      if(big)tone(t+.05,{type:'square',f0:340,f1:120,dur:.25,g:.2});}},
+};
+const sHat=(t,open)=>noiseHit(t,{dur:open?.09:.035,g:open?.055:.04,type:'highpass',f:6500});
+const sBass=(t,m)=>tone(t,{type:'triangle',f0:midi2f(m),dur:.24,g:.2});
+const sLead=(t,m,w,g=.1)=>{
+  tone(t,{type:w,f0:midi2f(m),dur:.16,g:g*(w==='sawtooth'?.55:.8)});
+  tone(t,{type:'sine',f0:midi2f(m),dur:.19,g:g*.7});
+};
+const sBlip=t=>tone(t,{type:'square',f0:540,f1:820,dur:.12,g:.17});
+const sCount=(t,last)=>tone(t,{type:'square',f0:last?880:660,dur:last?.2:.09,g:.15});
+const sDing=t=>{tone(t,{f0:1318.5,dur:.35,g:.15});tone(t+.045,{f0:1760,dur:.4,g:.12});};
+const sGood=t=>tone(t,{type:'triangle',f0:880,dur:.18,g:.14});
+const sMiss=t=>tone(t,{type:'square',f0:196,f1:98,dur:.3,g:.13});
+const sWhiff=t=>noiseHit(t,{dur:.07,g:.12,type:'bandpass',f:520,q:2});
+const sJingle=(t,ns)=>{
+  ns.forEach((m,i)=>sLead(t+i*.09,m,'triangle',.15));
+  ns.slice(2).forEach(m=>tone(t+.62,{type:'triangle',f0:midi2f(m),dur:.9,g:.07}));
+  sDing(t+.62);
+};
+
+/* ================= scene builders ================= */
+const stars=(c,o=1)=>`<g fill="${c}" opacity="${o}">
+  <circle class="star" cx="46" cy="84" r="2.4"/>
+  <circle class="star" cx="118" cy="46" r="1.7" style="animation-delay:.4s"/>
+  <circle class="star" cx="330" cy="70" r="2.2" style="animation-delay:1.1s"/>
+  <circle class="star" cx="368" cy="180" r="1.6" style="animation-delay:.7s"/>
+  <circle class="star" cx="30" cy="220" r="1.8" style="animation-delay:1.6s"/>
+  <circle class="star" cx="80" cy="320" r="2" style="animation-delay:.2s"/>
+  <circle class="star" cx="345" cy="300" r="2.3" style="animation-delay:1.9s"/>
+  <circle class="star" cx="205" cy="330" r="1.5" style="animation-delay:.9s"/>
+  <circle class="star" cx="286" cy="28" r="1.8" style="animation-delay:1.4s"/></g>`;
+const ground=(c1,c2)=>`<path d="M0 540 Q200 505 400 540 L400 700 L0 700 Z" fill="${c1}"/>
+  <path d="M0 600 Q200 570 400 600 L400 700 L0 700 Z" fill="${c2}"/>`;
+const lantern=(x,y)=>`<line x1="${x}" y1="0" x2="${x}" y2="${y-18}" stroke="#1A1024" stroke-width="3"/>
+  <circle cx="${x}" cy="${y+8}" r="26" fill="#FF8A5C" opacity=".18"/>
+  <rect x="${x-6}" y="${y-20}" width="12" height="5" rx="2" fill="#3A2E20"/>
+  <ellipse cx="${x}" cy="${y}" rx="14" ry="17" fill="#E8506B"/>
+  <ellipse cx="${x-5}" cy="${y-3}" rx="4" ry="9" fill="#F27E93"/>`;
+const bamboo=(x,m)=>`<g transform="translate(${x},0)${m?' scale(-1,1)':''}">
+  <rect x="0" y="0" width="15" height="560" rx="7" fill="#3E7D4F"/>
+  <path d="M0 120 H15 M0 260 H15 M0 400 H15" stroke="#2C5C38" stroke-width="4"/>
+  <ellipse cx="30" cy="150" rx="24" ry="8" fill="#4E9C5E" transform="rotate(24 30 150)"/>
+  <ellipse cx="26" cy="310" rx="22" ry="7" fill="#4E9C5E" transform="rotate(-18 26 310)"/></g>`;
+const cloud=(x,y,s)=>`<g fill="#FFFFFF" opacity=".92" transform="translate(${x},${y}) scale(${s})">
+  <ellipse cx="0" cy="0" rx="34" ry="18"/><ellipse cx="-24" cy="8" rx="22" ry="13"/><ellipse cx="26" cy="7" rx="24" ry="14"/></g>`;
+const burst=(x,y,c)=>{let s='';for(let i=0;i<8;i++){const a=i*Math.PI/4;
+  s+=`<circle class="star" cx="${(x+Math.cos(a)*26).toFixed(1)}" cy="${(y+Math.sin(a)*26).toFixed(1)}" r="3" fill="${c}" style="animation-delay:${(i*.3).toFixed(1)}s"/>`;}
+  return s+`<circle cx="${x}" cy="${y}" r="4" fill="${c}"/>`;};
+const gear=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#4A5568" stroke-width="10" stroke-dasharray="8 7"/>
+  <circle cx="${x}" cy="${y}" r="${r*.45}" fill="#4A5568"/>`;
+
+const BG={
+  mochi:()=>`<rect width="400" height="700" fill="url(#gr-mochi)"/>${stars('#FFF3C4')}
+    <circle cx="200" cy="146" r="118" fill="#FFE9A8" opacity=".12"/>
+    <circle cx="200" cy="146" r="90" fill="#FFDF8C"/>
+    <g fill="#EFC468" opacity=".55"><circle cx="168" cy="118" r="14"/><circle cx="232" cy="160" r="20"/><circle cx="188" cy="192" r="9"/></g>
+    ${ground('#31366E','#282C5F')}`,
+  yaki:()=>`<rect width="400" height="700" fill="url(#gr-yaki)"/>${stars('#F5C86E',.7)}
+    <circle cx="200" cy="560" r="200" fill="#F08A3C" opacity=".08"/>
+    ${lantern(70,64)}${lantern(200,52)}${lantern(330,64)}
+    ${ground('#2E1E2E','#241624')}`,
+  ninja:()=>`<rect width="400" height="700" fill="url(#gr-ninja)"/>${stars('#CFE8D8',.8)}
+    <circle cx="308" cy="112" r="46" fill="#F5E6C8"/><circle cx="324" cy="100" r="42" fill="#123039"/>
+    ${bamboo(18,false)}${bamboo(382,true)}
+    ${ground('#14343C','#0E262C')}`,
+  frog:()=>`<rect width="400" height="700" fill="url(#gr-frog)"/>${stars('#D9F27E',.9)}
+    <circle cx="320" cy="100" r="52" fill="#F5F0D8" opacity=".9"/>
+    <path d="M60 470 V330 M74 470 V360" stroke="#2C5C38" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="60" cy="322" rx="7" ry="16" fill="#6E4426"/>
+    ${ground('#1E4A40','#16352E')}
+    <ellipse cx="110" cy="560" rx="40" ry="9" fill="#2C6C50"/>
+    <ellipse cx="300" cy="575" rx="48" ry="10" fill="#2C6C50"/>`,
+  sushi:()=>`<rect width="400" height="700" fill="url(#gr-sushi)"/>
+    <rect x="0" y="0" width="400" height="86" fill="#3E6E8E"/>
+    <path d="M100 0 V78 M200 0 V78 M300 0 V78" stroke="#2C526C" stroke-width="5"/>
+    <circle cx="200" cy="40" r="22" fill="#F1E3C4"/>
+    <rect x="24" y="120" width="56" height="120" rx="6" fill="#FFFDF5" stroke="#C8B08A" stroke-width="3"/>
+    <rect x="320" y="120" width="56" height="120" rx="6" fill="#FFFDF5" stroke="#C8B08A" stroke-width="3"/>
+    ${ground('#B07A4F','#8A5A38')}`,
+  taiko:()=>`<rect width="400" height="700" fill="url(#gr-taiko)"/>
+    ${burst(96,120,'#FFC93C')}${burst(304,86,'#F7A8BC')}${burst(210,200,'#9AD8FF')}
+    <path d="M0 60 Q200 120 400 60" stroke="#3A3F73" stroke-width="3" fill="none"/>
+    <circle cx="60" cy="76" r="9" fill="#E8506B"/><circle cx="140" cy="97" r="9" fill="#FFC93C"/>
+    <circle cx="200" cy="103" r="9" fill="#9AD8FF"/><circle cx="260" cy="97" r="9" fill="#FFC93C"/>
+    <circle cx="340" cy="76" r="9" fill="#E8506B"/>
+    ${ground('#2A1E44','#20163A')}`,
+  space:()=>`<rect width="400" height="700" fill="url(#gr-space)"/>${stars('#CBD8FF')}
+    <circle cx="90" cy="120" r="34" fill="#E8785A"/>
+    <ellipse cx="90" cy="120" rx="54" ry="12" fill="none" stroke="#FFD9A8" stroke-width="4" opacity=".7" transform="rotate(-18 90 120)"/>
+    <circle cx="330" cy="210" r="14" fill="#8ED1E0"/>
+    ${ground('#1B1140','#120B2E')}
+    <circle cx="120" cy="560" r="7" fill="#2A1E5C"/><circle cx="290" cy="580" r="10" fill="#2A1E5C"/>`,
+  mole:()=>`<rect width="400" height="700" fill="url(#gr-mole)"/>
+    <circle cx="330" cy="90" r="38" fill="#FFE05A"/>
+    ${cloud(90,90,1)}${cloud(250,150,.7)}
+    ${ground('#7BB35A','#5B8C3E')}
+    <g fill="#F7A8BC"><circle cx="70" cy="555" r="6"/><circle cx="330" cy="565" r="6"/><circle cx="150" cy="585" r="6"/></g>
+    <g fill="#FFE05A"><circle cx="70" cy="555" r="2.4"/><circle cx="330" cy="565" r="2.4"/><circle cx="150" cy="585" r="2.4"/></g>`,
+  cheer:()=>`<rect width="400" height="700" fill="url(#gr-cheer)"/>
+    <path d="M0 0 L40 46 L80 0 L120 46 L160 0 L200 46 L240 0 L280 46 L320 0 L360 46 L400 0 Z" fill="#E8506B"/>
+    <g><circle class="star" cx="60" cy="180" r="4" fill="#FFF4DC"/><circle class="star" cx="340" cy="150" r="4" fill="#FFE05A" style="animation-delay:.8s"/>
+    <circle class="star" cx="120" cy="280" r="4" fill="#9AD8FF" style="animation-delay:1.5s"/><circle class="star" cx="290" cy="300" r="4" fill="#FFF4DC" style="animation-delay:.3s"/></g>
+    ${ground('#C74A3C','#A83A30')}
+    <path d="M0 585 Q200 555 400 585" stroke="#FFF4DC" stroke-width="4" fill="none" opacity=".6"/>`,
+  robot:()=>`<rect width="400" height="700" fill="url(#gr-robot)"/>
+    ${gear(50,110,34)}${gear(350,80,26)}${gear(320,240,18)}
+    <rect x="0" y="0" width="400" height="26" fill="#4A5568"/>
+    <g fill="#F2C94C"><rect x="20" y="6" width="26" height="14" rx="3" transform="skewX(-20)"/><rect x="90" y="6" width="26" height="14" rx="3" transform="skewX(-20)"/><rect x="160" y="6" width="26" height="14" rx="3" transform="skewX(-20)"/><rect x="230" y="6" width="26" height="14" rx="3" transform="skewX(-20)"/><rect x="300" y="6" width="26" height="14" rx="3" transform="skewX(-20)"/><rect x="370" y="6" width="26" height="14" rx="3" transform="skewX(-20)"/></g>
+    ${ground('#39424F','#2A313C')}`,
+};
+
+/* tools (drawn inside .kine, pivot at 0,0) */
+const TOOL={
+  kine:`<rect x="-4" y="-60" width="9" height="62" rx="4.5" fill="#B87F4F"/>
+    <rect x="-16" y="-90" width="34" height="32" rx="11" fill="#C98F5C"/>
+    <rect x="-16" y="-90" width="34" height="10" rx="5" fill="#D9A56E"/>`,
+  uchiwa:c=>`<rect x="-2.5" y="-52" width="5" height="54" rx="2.5" fill="#B87F4F"/>
+    <circle cx="0" cy="-64" r="18" fill="${c}"/>
+    <circle cx="0" cy="-64" r="11" fill="#FFF4DC" opacity=".85"/>`,
+  katana:`<rect x="-6" y="-20" width="12" height="5" rx="2" fill="#C9A24B"/>
+    <rect x="-2" y="-16" width="5" height="17" rx="2" fill="#4A3B2A"/>
+    <path d="M-1.5 -20 L-1.5 -78 Q-1.5 -90 5 -94 L5.5 -88 Q3 -80 3 -20 Z" fill="#D8DEE8"/>`,
+  leaf:`<rect x="-2" y="-40" width="4" height="42" rx="2" fill="#5B8C3E"/>
+    <ellipse cx="0" cy="-52" rx="14" ry="20" fill="#7BB35A"/>
+    <line x1="0" y1="-36" x2="0" y2="-66" stroke="#5B8C3E" stroke-width="2"/>`,
+  shamoji:`<rect x="-3" y="-46" width="6" height="48" rx="3" fill="#E9D9A8"/>
+    <ellipse cx="0" cy="-58" rx="13" ry="17" fill="#F2E6BE"/>`,
+  bachi:`<rect x="-3.5" y="-64" width="8" height="66" rx="4" fill="#F2E6BE"/>`,
+  star:`<rect x="-2.5" y="-50" width="5" height="52" rx="2.5" fill="#8F7BF0"/>
+    <rect x="-10" y="-72" width="20" height="20" rx="4" fill="#FFE05A"/>
+    <rect x="-10" y="-72" width="20" height="20" rx="4" fill="#FFE05A" transform="rotate(45 0 -62)"/>`,
+  piko:`<rect x="-3" y="-52" width="6" height="54" rx="3" fill="#8A5A38"/>
+    <rect x="-20" y="-84" width="40" height="26" rx="12" fill="#F2C94C"/>
+    <rect x="-20" y="-84" width="11" height="26" rx="5.5" fill="#E8506B"/>`,
+  pompom:`<rect x="-2.5" y="-30" width="5" height="32" rx="2.5" fill="#B84A4A"/>
+    <circle cx="0" cy="-42" r="16" fill="#E8506B"/>
+    <circle cx="-8" cy="-36" r="7" fill="#F7A8BC"/>
+    <circle cx="7" cy="-46" r="7" fill="#FFF4DC" opacity=".85"/>`,
+  press:`<rect x="-4" y="-58" width="8" height="60" rx="3" fill="#7C8698"/>
+    <rect x="-17" y="-88" width="34" height="30" rx="6" fill="#9AA6BA"/>
+    <rect x="-17" y="-66" width="34" height="8" fill="#F2C94C"/>`,
+};
+const hachimaki=c=>`<path d="M-12 -92 Q9 -102 30 -92" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`;
+const toque=`<rect x="-9" y="-126" width="37" height="26" rx="6" fill="#FFFDF5"/>
+  <rect x="-9" y="-104" width="37" height="6" fill="#E8DCC0"/>`;
+
+function critter(id,x,mir,o){
+  let ears='';
+  if(o.ear==='long')ears=`<g transform="rotate(-14 -4 -118)"><ellipse cx="-4" cy="-118" rx="8" ry="24" fill="${o.body}"/><ellipse cx="-4" cy="-114" rx="4" ry="15" fill="${o.inner}"/></g>
+    <g transform="rotate(13 17 -116)"><ellipse cx="17" cy="-116" rx="8" ry="24" fill="${o.body}"/><ellipse cx="17" cy="-112" rx="4" ry="15" fill="${o.inner}"/></g>`;
+  else if(o.ear==='cat')ears=`<path d="M-14 -95 L-6 -117 L3 -97 Z" fill="${o.body}"/><path d="M15 -97 L25 -117 L32 -95 Z" fill="${o.body}"/>
+    <path d="M-10 -99 L-6 -110 L-1 -100 Z" fill="${o.inner}"/><path d="M19 -100 L24 -110 L28 -99 Z" fill="${o.inner}"/>`;
+  else if(o.ear==='round')ears=`<circle cx="-6" cy="-102" r="10" fill="${o.body}"/><circle cx="26" cy="-100" r="10" fill="${o.body}"/>
+    <circle cx="-6" cy="-102" r="5" fill="${o.inner}"/><circle cx="26" cy="-100" r="5" fill="${o.inner}"/>`;
+  else if(o.ear==='frog')ears=`<circle cx="-2" cy="-102" r="9" fill="${o.body}"/><circle cx="21" cy="-102" r="9" fill="${o.body}"/>
+    <circle cx="0" cy="-103" r="3.5" fill="#1C1F45"/><circle cx="23" cy="-103" r="3.5" fill="#1C1F45"/>`;
+  else if(o.ear==='antenna')ears=`<line x1="9" y1="-100" x2="9" y2="-120" stroke="${o.body}" stroke-width="4"/><circle cx="9" cy="-125" r="6" fill="#FFE05A"/>`;
+  const hood=o.hood?`<path d="M-16 -80 A25 25 0 0 1 34 -80 L31 -66 Q9 -76 -13 -66 Z" fill="${o.body}"/>
+    <ellipse cx="15" cy="-81" rx="14" ry="8" fill="#F5D9B8"/>`:'';
+  const eye=o.ear==='frog'?'':`<circle cx="20" cy="-84" r="3" fill="#1C1F45"/>`;
+  const mouth=o.hood?'':`<path d="M26 -76 Q30 -73 27 -70" fill="none" stroke="#1C1F45" stroke-width="2" stroke-linecap="round"/>`;
+  return `<g id="${id}" class="rab" transform="translate(${x},528)${mir?' scale(-1,1)':''}">
+    <g class="torso">
+      <ellipse cx="-12" cy="-6" rx="15" ry="8" fill="${o.body}"/>
+      <ellipse cx="14" cy="-5" rx="15" ry="8" fill="${o.body}"/>
+      <ellipse cx="0" cy="-36" rx="29" ry="33" fill="${o.body}"/>
+      ${o.belly?`<ellipse cx="2" cy="-30" rx="16" ry="18" fill="${o.belly}"/>`:''}
+      ${ears}
+      <circle cx="9" cy="-80" r="25" fill="${o.body}"/>
+      ${hood}${eye}
+      <circle cx="14" cy="-73" r="4" fill="${o.cheek||'#F7A8BC'}" opacity=".7"/>
+      ${mouth}
+      ${o.acc||''}
+      <g transform="translate(26,-52)">
+        <g class="kine">${o.tool}</g>
+        <circle r="7.5" fill="${o.body}"/>
+      </g>
+    </g></g>`;
+}
+
+const TARGET={
+  mochi:`<rect x="168" y="536" width="15" height="16" rx="4" fill="#6E4426"/>
+    <rect x="217" y="536" width="15" height="16" rx="4" fill="#6E4426"/>
+    <path d="M156 468 Q150 520 168 542 L232 542 Q250 520 244 468 Q200 484 156 468 Z" fill="#8A5A38"/>
+    <path d="M163 505 Q200 515 237 505" fill="none" stroke="#A9714A" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="200" cy="470" rx="45" ry="14" fill="#5C3820"/>
+    <g id="targetG">
+      <ellipse cx="200" cy="460" rx="38" ry="21" fill="#FFF6EE"/>
+      <ellipse cx="186" cy="452" rx="12" ry="6" fill="#FFFFFF" opacity=".8"/>
+      <circle cx="191" cy="458" r="2.6" fill="#1C1F45"/><circle cx="211" cy="458" r="2.6" fill="#1C1F45"/>
+      <path d="M197 464 Q201 468 205 464" fill="none" stroke="#1C1F45" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="183" cy="464" r="3.4" fill="#F7A8BC" opacity=".7"/><circle cx="219" cy="464" r="3.4" fill="#F7A8BC" opacity=".7"/>
+    </g>`,
+  yaki:`<rect x="150" y="468" width="100" height="28" rx="6" fill="#3A3F4C"/>
+    <rect x="158" y="496" width="10" height="20" fill="#2B2F38"/><rect x="232" y="496" width="10" height="20" fill="#2B2F38"/>
+    <ellipse cx="200" cy="472" rx="42" ry="6" fill="#E8763C" opacity=".85"/>
+    <g id="targetG">
+      <rect x="166" y="450" width="68" height="5" rx="2.5" fill="#E9D9A8"/>
+      <circle cx="182" cy="452" r="10" fill="#B85C38"/><circle cx="201" cy="452" r="10" fill="#C96D3F"/><circle cx="220" cy="452" r="10" fill="#B85C38"/>
+      <path d="M178 448 Q182 444 186 448" stroke="#8A4226" stroke-width="2" fill="none"/>
+    </g>`,
+  ninja:`<rect x="190" y="498" width="20" height="20" rx="4" fill="#6E4426"/>
+    <g id="targetG">
+      <rect x="176" y="418" width="48" height="84" rx="22" fill="#C9A96A"/>
+      <path d="M176 444 H224 M176 474 H224" stroke="#8A6A38" stroke-width="4"/>
+      <circle cx="192" cy="432" r="2.6" fill="#1C1F45"/><circle cx="208" cy="432" r="2.6" fill="#1C1F45"/>
+    </g>`,
+  frog:`<ellipse cx="200" cy="502" rx="55" ry="14" fill="#3E7D4F"/>
+    <path d="M200 502 L232 490" stroke="#2C5C38" stroke-width="3"/>
+    <g id="targetG">
+      <circle cx="200" cy="472" r="21" fill="#8ED17A"/>
+      <circle cx="192" cy="454" r="7" fill="#8ED17A"/><circle cx="210" cy="454" r="7" fill="#8ED17A"/>
+      <circle cx="193" cy="455" r="2.6" fill="#1C1F45"/><circle cx="211" cy="455" r="2.6" fill="#1C1F45"/>
+      <ellipse cx="201" cy="477" rx="6" ry="4.5" fill="#2C5C38"/>
+      <circle cx="186" cy="472" r="3.4" fill="#F7A8BC" opacity=".8"/><circle cx="216" cy="472" r="3.4" fill="#F7A8BC" opacity=".8"/>
+    </g>`,
+  sushi:`<rect x="138" y="486" width="124" height="14" rx="4" fill="#8A5A38"/>
+    <rect x="146" y="482" width="108" height="8" rx="3" fill="#C89B72"/>
+    <g id="targetG">
+      <ellipse cx="200" cy="470" rx="34" ry="16" fill="#FFF9EE"/>
+      <ellipse cx="200" cy="458" rx="30" ry="9" fill="#F08A5D"/>
+      <path d="M182 458 q6 -3 12 0 M200 459 q6 -3 12 0" stroke="#FFD9C2" stroke-width="2.5" fill="none"/>
+    </g>`,
+  taiko:`<path d="M158 518 L200 488 L242 518 Z" fill="#5C3820"/>
+    <g id="targetG">
+      <circle cx="200" cy="452" r="43" fill="#B84A4A"/>
+      <circle cx="200" cy="452" r="34" fill="#F5E6CC"/>
+      <circle cx="200" cy="443" r="4.5" fill="#3A2E20"/><circle cx="192" cy="459" r="4.5" fill="#3A2E20"/><circle cx="208" cy="459" r="4.5" fill="#3A2E20"/>
+      <circle cx="200" cy="413" r="3" fill="#F2C94C"/><circle cx="172" cy="424" r="3" fill="#F2C94C"/><circle cx="228" cy="424" r="3" fill="#F2C94C"/>
+      <circle cx="163" cy="452" r="3" fill="#F2C94C"/><circle cx="237" cy="452" r="3" fill="#F2C94C"/>
+    </g>`,
+  space:`<rect x="140" y="472" width="120" height="32" rx="8" fill="#2A2340"/>
+    <circle cx="252" cy="488" r="5" fill="#FFE05A"/><circle cx="236" cy="488" r="4" fill="#E8506B"/>
+    <g id="targetG">
+      <circle cx="196" cy="470" r="30" fill="#191428"/>
+      <circle cx="196" cy="470" r="20" fill="none" stroke="#3A3355" stroke-width="2"/>
+      <circle cx="196" cy="470" r="10" fill="#FFE05A"/><circle cx="196" cy="470" r="2.5" fill="#191428"/>
+    </g>`,
+  mole:`<ellipse cx="200" cy="504" rx="46" ry="14" fill="#6E4426"/>
+    <g id="targetG">
+      <rect x="187" y="428" width="26" height="78" rx="6" fill="#C9A24B"/>
+      <path d="M187 446 H213" stroke="#A87F34" stroke-width="4"/>
+      <circle cx="196" cy="437" r="2.4" fill="#1C1F45"/><circle cx="206" cy="437" r="2.4" fill="#1C1F45"/>
+    </g>`,
+  cheer:`<circle cx="200" cy="452" r="34" fill="#FFF4DC" opacity=".15"/>
+    <g id="targetG">
+      <rect x="179" y="431" width="42" height="42" rx="8" fill="#FFE05A"/>
+      <rect x="179" y="431" width="42" height="42" rx="8" fill="#FFE05A" transform="rotate(45 200 452)"/>
+      <circle cx="192" cy="449" r="3" fill="#1C1F45"/><circle cx="208" cy="449" r="3" fill="#1C1F45"/>
+      <path d="M195 458 Q200 462 205 458" stroke="#1C1F45" stroke-width="2.5" fill="none"/>
+    </g>`,
+  robot:`<rect x="148" y="492" width="104" height="16" rx="4" fill="#4A5568"/>
+    <circle cx="164" cy="508" r="6" fill="#2B3240"/><circle cx="200" cy="508" r="6" fill="#2B3240"/><circle cx="236" cy="508" r="6" fill="#2B3240"/>
+    <g id="targetG">
+      <rect x="178" y="452" width="44" height="40" rx="8" fill="#8ED1E0"/>
+      <rect x="186" y="430" width="28" height="24" rx="6" fill="#A8DEE8"/>
+      <circle cx="195" cy="441" r="3.5" fill="#1C1F45"/><circle cx="207" cy="441" r="3.5" fill="#1C1F45"/>
+      <line x1="200" y1="430" x2="200" y2="421" stroke="#8E99AB" stroke-width="3"/>
+      <circle cx="200" cy="418" r="4" fill="#E8506B"/>
+    </g>`,
+};
+
+/* ================= game definitions ================= */
+const GAMES=[
+  {id:'mochi',name:'ぺったんもちつき',icon:'🍡',bpm:112,se:'don',lead:'triangle',cueWord:'ぺったん',
+   hint:'3回きいたら 4はく目でタップ!',
+   melody:[[74,0,76,74,71,0,69,71],[74,0,76,78,81,0,78,76]],bass:[38,45,47,45],jingle:[62,66,69,74,78,81],
+   pat:{A:{cues:[0,1,2],hits:[3],call:'ハイ!',at:2.45},
+        B:{cues:[0,1],hits:[2.5,3],call:'2かい!',at:1.5},
+        C:{cues:[0,.5,1,1.5],hits:[2,2.5,3],call:'3れんぱつ!',at:1.5}},
+   caller:{body:'#FFFFFF',ear:'long',inner:'#F7A8BC',tool:TOOL.kine},
+   player:{body:'#FFFFFF',ear:'long',inner:'#F7A8BC',acc:hachimaki('#E8506B'),tool:TOOL.kine}},
+  {id:'yaki',name:'やきとり屋台',icon:'🍢',bpm:120,se:'sizzle',lead:'square',cueWord:'パタパタ',
+   hint:'3回あおいだら ひっくり返せ!',
+   melody:[[69,0,72,74,0,74,76,74],[79,0,76,74,76,74,72,69]],bass:[33,36,40,43],jingle:[57,60,62,64,67,69],
+   pat:{A:{cues:[0,1,2],hits:[3],call:'ひっくり!',at:2.45},
+        B:{cues:[0,1],hits:[2.5,3.5],call:'ウラおもて!',at:1.5},
+        C:{cues:[0,.5,1],hits:[2,3,3.5],call:'3本やき!',at:1.5}},
+   caller:{body:'#F2A03C',ear:'cat',inner:'#E07B2A',tool:TOOL.uchiwa('#E8506B')},
+   player:{body:'#FFFFFF',ear:'cat',inner:'#F7A8BC',acc:hachimaki('#3E6E8E'),tool:TOOL.uchiwa('#3E6E8E')}},
+  {id:'ninja',name:'忍者しゅぎょう',icon:'🥷',bpm:126,se:'slash',lead:'triangle',cueWord:'シュッ',
+   hint:'お手本のあと 4はく目で斬る!',
+   melody:[[76,0,0,72,71,0,72,0],[67,66,64,0,66,67,71,0]],bass:[40,40,47,43],jingle:[64,66,67,71,72,76],
+   pat:{A:{cues:[0,1,2],hits:[3],call:'斬れ!',at:2.45},
+        B:{cues:[0,1],hits:[2,3],call:'2連斬り!',at:1.5},
+        C:{cues:[0,.5,1,1.5],hits:[2,2.5,3],call:'みだれ斬り!',at:1.5}},
+   caller:{body:'#5C6B77',ear:'none',hood:true,tool:TOOL.katana},
+   player:{body:'#33415C',ear:'none',hood:true,acc:hachimaki('#E8506B'),tool:TOOL.katana}},
+  {id:'frog',name:'ケロケロがっしょう',icon:'🐸',bpm:100,se:'croak',lead:'sine',cueWord:'ケロッ',
+   hint:'カエルのまねっこ!おなじ数だけタップ',
+   melody:[[65,67,69,0,72,0,69,67],[74,72,69,67,65,0,72,0]],bass:[41,45,48,45],jingle:[65,67,69,72,74,77],
+   pat:{A:{cues:[0,1],hits:[2,3],call:'まねして!',at:1.5},
+        B:{cues:[0,.5,1],hits:[2,2.5,3],call:'3れん!',at:1.5},
+        C:{cues:[0,1.5],hits:[2,3.5],call:'ウラケロ!',at:1.75}},
+   caller:{body:'#6FBF5A',ear:'frog',belly:'#D8EFC0',tool:TOOL.leaf},
+   player:{body:'#4EA84E',ear:'frog',belly:'#D8EFC0',acc:hachimaki('#F2C94C'),tool:TOOL.leaf}},
+  {id:'sushi',name:'おすしにぎり職人',icon:'🍣',bpm:108,se:'peta',lead:'triangle',cueWord:'ぺた',
+   hint:'3回きいたら 4はく目でにぎる!',
+   melody:[[76,0,79,76,74,0,72,74],[76,79,81,79,76,74,72,0]],bass:[36,43,45,43],jingle:[60,64,67,72,76,79],
+   pat:{A:{cues:[0,1,2],hits:[3],call:'にぎれ!',at:2.45},
+        B:{cues:[0,1],hits:[2.5,3],call:'ダブル!',at:1.5},
+        C:{cues:[0,.5,1,1.5],hits:[2,2.5,3],call:'とっきゅう!',at:1.5}},
+   caller:{body:'#FFFFFF',ear:'none',acc:toque,tool:TOOL.shamoji},
+   player:{body:'#FFFFFF',ear:'none',acc:hachimaki('#3E6E8E'),tool:TOOL.shamoji}},
+  {id:'taiko',name:'まつり太鼓',icon:'🥁',bpm:132,se:'taiko',lead:'triangle',cueWord:'ドン',
+   hint:'お手本のあとにドン!連打もくるよ',
+   melody:[[0,0,81,0,0,79,76,0],[81,0,0,79,81,79,76,0]],bass:[38,38,45,45],jingle:[69,74,76,79,81,84],
+   pat:{A:{cues:[0,1,2],hits:[3],call:'ソレ!',at:2.45},
+        B:{cues:[0,.5,1,1.5],hits:[2,2.5,3],call:'ドドン!',at:1.5},
+        C:{cues:[0,1],hits:[2,2.5,3,3.5],call:'4れんだ!',at:1.5}},
+   caller:{body:'#B07A4F',ear:'round',inner:'#8A5A38',acc:hachimaki('#3E6E8E'),tool:TOOL.bachi},
+   player:{body:'#B07A4F',ear:'round',inner:'#8A5A38',acc:hachimaki('#E8506B'),tool:TOOL.bachi}},
+  {id:'space',name:'スペースDJ',icon:'🛸',bpm:124,se:'zap',lead:'sawtooth',cueWord:'ピュン',
+   hint:'ウラのビートに気をつけて!',
+   melody:[[69,0,72,0,76,0,72,71],[79,76,72,76,71,0,69,0]],bass:[33,40,43,40],jingle:[57,64,69,72,76,81],
+   pat:{A:{cues:[0,1,2],hits:[3],call:'キメろ!',at:2.45},
+        B:{cues:[0,1],hits:[2.5,3.5],call:'ウラビート!',at:1.5},
+        C:{cues:[0,.5,1,1.5],hits:[2.5,3,3.5],call:'3スクラッチ!',at:1.75}},
+   caller:{body:'#7FE0C3',ear:'antenna',tool:TOOL.star},
+   player:{body:'#B39CF5',ear:'antenna',tool:TOOL.star}},
+  {id:'mole',name:'もぐらこうじ',icon:'🔨',bpm:116,se:'ponk',lead:'square',cueWord:'トン',
+   hint:'くいを打ちこめ!はやい2連もあるよ',
+   melody:[[67,69,71,0,74,0,71,69],[76,74,71,74,69,0,67,0]],bass:[31,35,38,35],jingle:[55,62,67,71,74,79],
+   pat:{A:{cues:[0,1,2],hits:[3],call:'トン!',at:2.45},
+        B:{cues:[0,1],hits:[2,2.5],call:'はやうち2!',at:1.5},
+        C:{cues:[0,1],hits:[2,3,3.5],call:'トトトン!',at:1.5}},
+   caller:{body:'#9C6B4A',ear:'round',inner:'#C89B72',belly:'#C89B72',acc:'<ellipse cx="30" cy="-77" rx="6" ry="5" fill="#E89AA8"/>',tool:TOOL.piko},
+   player:{body:'#8A5A38',ear:'round',inner:'#C89B72',belly:'#C89B72',acc:'<ellipse cx="30" cy="-77" rx="6" ry="5" fill="#E89AA8"/>'+hachimaki('#F2C94C'),tool:TOOL.piko}},
+  {id:'cheer',name:'おうえんだん',icon:'📣',bpm:140,se:'clap',lead:'square',cueWord:'ソレ',
+   hint:'団長に合わせて 手拍子タップ!',
+   melody:[[72,72,76,0,79,79,81,0],[84,81,79,76,74,74,72,0]],bass:[36,36,43,43],jingle:[60,64,67,72,76,79],
+   pat:{A:{cues:[0,1,2],hits:[3],call:'オス!',at:2.45},
+        B:{cues:[0,1],hits:[2,2.5,3],call:'3れんぱく!',at:1.5},
+        C:{cues:[0,.5,1],hits:[2,2.5,3,3.5],call:'フレフレ!',at:1.5}},
+   caller:{body:'#E8506B',ear:'none',acc:hachimaki('#FFF4DC'),tool:TOOL.uchiwa('#FFC93C')},
+   player:{body:'#F2C94C',ear:'none',acc:hachimaki('#E8506B'),tool:TOOL.pompom}},
+  {id:'robot',name:'ロボこうじょう',icon:'🤖',bpm:96,se:'clank',lead:'square',cueWord:'ガシャ',
+   hint:'3回きいたら プレス!ずっしり重く',
+   melody:[[64,0,67,64,71,0,69,67],[74,71,69,67,64,0,64,0]],bass:[28,28,35,31],jingle:[52,59,64,67,71,76],
+   pat:{A:{cues:[0,1,2],hits:[3],call:'プレス!',at:2.45},
+        B:{cues:[0,1],hits:[3,3.5],call:'ダブル!',at:2},
+        C:{cues:[0,.5,1,1.5],hits:[2,2.5,3],call:'フルパワー!',at:1.5}},
+   caller:{body:'#8E99AB',ear:'antenna',tool:TOOL.press},
+   player:{body:'#F2C94C',ear:'antenna',tool:TOOL.press}},
+];
+
+function setScene(g){
+  world.innerHTML=BG[g.id]()+TARGET[g.id]
+    +critter('rabL',108,false,g.caller)
+    +critter('rabR',292,true,g.player)
+    +'<g id="fx"></g>';
+  rabL=$('#rabL');rabR=$('#rabR');targetG=$('#targetG');fxG=$('#fx');
+}
+
+/* ================= chart ================= */
+const BEATS=4,PERF=.08,GOOD=.16;
+const LAYOUT=['I','I','A','A','A','A','A','A','B','A','B','B','A','B','C','A','C','B','C','C','A','B','C','F'];
+function buildSong(g){
+  const SPB=60/g.bpm,bt=(m,b)=>(m*BEATS+b)*SPB;
+  const seC=SE[g.se].cue,seH=SE[g.se].hit;
+  const ev=[],hits=[];
+  const patF={cues:g.pat.A.cues,hits:g.pat.A.hits,call:'フィニッシュ!',at:g.pat.A.at,big:true};
+  LAYOUT.forEach((sym,m)=>{
+    if(sym==='I'){
+      if(m===0){
+        ev.push({t:bt(0,0),v:()=>bubble('いくよ〜!',700)});
+        ev.push({t:bt(0,0),a:t=>seC(t),v:()=>pound(rabL)});
+      }else{
+        ['3','2','1','ハイ!'].forEach((s,b)=>{
+          ev.push({t:bt(1,b),a:t=>sCount(t,b===3),v:()=>bubble(s,b===3?450:380)});
+        });
+      }
+      return;
+    }
+    const p=sym==='F'?patF:g.pat[sym];
+    for(let b=0;b<4;b+=.5)ev.push({t:bt(m,b),a:t=>sHat(t,b%1===.5)});
+    for(let b=0;b<4;b++)ev.push({t:bt(m,b),a:t=>sBass(t,g.bass[b])});
+    g.melody[m%g.melody.length].forEach((n,i)=>{if(n)ev.push({t:bt(m,i/2),a:t=>sLead(t,n,g.lead)});});
+    const learn=(m===2||m===3);
+    p.cues.forEach(b=>{
+      ev.push({t:bt(m,b),a:t=>seC(t),v:()=>{pound(rabL);squash(false);
+        if(learn)bubble(g.cueWord,330);}});
+    });
+    ev.push({t:bt(m,p.at),a:t=>sBlip(t),v:()=>bubble(p.call,430)});
+    p.hits.forEach(b=>hits.push({t:bt(m,b),judged:false,big:!!p.big}));
+  });
+  const outro=bt(LAYOUT.length,0);
+  ev.push({t:outro+.1,a:t=>sJingle(t,g.jingle),v:()=>bubble('おしまい!',900)});
+  ev.push({t:outro+2.6,v:()=>endGame()});
+  ev.push({t:bt(2,0),v:()=>hintEl.classList.add('on')});
+  ev.push({t:bt(6,0),v:()=>hintEl.classList.remove('on')});
+  ev.sort((a,b)=>a.t-b.t);
+  hits.sort((a,b)=>a.t-b.t);
+  return{ev,hits,dur:outro+3,seH};
+}
+
+/* ================= best scores ================= */
+let BEST={};
+try{BEST=JSON.parse(localStorage.getItem('pettan-best')||'{}')}catch(e){BEST={}}
+function saveBest(id,score,rank){
+  const b=BEST[id];
+  if(!b||score>b.score){BEST[id]={score,rank};
+    try{localStorage.setItem('pettan-best',JSON.stringify(BEST))}catch(e){}
+    return true;}
+  return false;
+}
+
+/* ================= game state ================= */
+let state='menu',G=null;
+let song=null,startT=0,schedIdx=0,missIdx=0,timerId=0,rafId=0;
+let vq=[],vqIdx=0;
+let score=0,combo=0,nP=0,nG=0,nM=0;
+
+function schedule(){
+  const now=AC.currentTime;
+  while(schedIdx<song.ev.length&&song.ev[schedIdx].t+startT<now+.15){
+    const e=song.ev[schedIdx++];
+    if(e.a)e.a(Math.max(startT+e.t,now+.002));
+    if(e.v)vq.push({t:startT+e.t,v:e.v});
+  }
+  tick();
+}
+/* runs from both the interval and rAF, so misses and the game-end event
+   still fire when the tab is hidden and rAF is throttled */
+function tick(){
+  if(state!=='play')return;
+  const now=AC.currentTime;
+  while(vqIdx<vq.length&&vq[vqIdx].t<=now)vq[vqIdx++].v();
+  while(missIdx<song.hits.length&&startT+song.hits[missIdx].t<now-GOOD){
+    const h=song.hits[missIdx++];
+    if(!h.judged){h.judged=true;onMiss();}
+  }
+}
+function frame(){
+  if(state!=='play')return;
+  tick();
+  if(state!=='play')return;
+  progEl.style.width=Math.min(100,(AC.currentTime-startT)/song.dur*100)+'%';
+  rafId=requestAnimationFrame(frame);
+}
+function stopTimers(){clearInterval(timerId);cancelAnimationFrame(rafId);}
+
+function startGame(g){
+  G=g;
+  initAudio();
+  if(AC.state==='suspended')AC.resume();
+  setScene(g);
+  hintEl.textContent=g.hint;
+  song=buildSong(g);
+  schedIdx=0;missIdx=0;vq=[];vqIdx=0;
+  score=0;combo=0;nP=0;nG=0;nM=0;
+  updateHud();
+  menuScr.hidden=true;briefScr.hidden=true;resultScr.hidden=true;
+  hud.hidden=false;quitBtn.hidden=false;
+  state='play';
+  startT=AC.currentTime+.35;
+  stopTimers();
+  timerId=setInterval(schedule,25);
+  schedule();
+  rafId=requestAnimationFrame(frame);
+}
+function endGame(){
+  state='done';
+  stopTimers();
+  hintEl.classList.remove('on');quitBtn.hidden=true;
+  $('#cp').textContent=nP;$('#cg').textContent=nG;$('#cm').textContent=nM;
+  $('#fs').textContent=score;
+  $('#rTitle').textContent=G.name;
+  const total=song.hits.length,pct=score/(total*100);
+  const rankTxt=(nP===total)?'パーフェクト!!':pct>=.85?'ハイレベル!':pct>=.55?'平凡':'やりなおし…';
+  const rank=$('#rank');
+  rank.textContent=rankTxt;
+  $('#newBest').hidden=!saveBest(G.id,score,rankTxt);
+  rank.classList.remove('on');void rank.offsetWidth;rank.classList.add('on');
+  resultScr.hidden=false;
+}
+function showMenu(){
+  state='menu';
+  stopTimers();
+  hintEl.classList.remove('on');
+  resultScr.hidden=true;briefScr.hidden=true;hud.hidden=true;quitBtn.hidden=true;
+  progEl.style.width='0%';
+  renderMenu();
+  menuScr.hidden=false;
+}
+function openBrief(g){
+  G=g;
+  setScene(g);
+  state='brief';
+  menuScr.hidden=true;
+  $('#bIcon').textContent=g.icon;
+  const bn=$('#bName');bn.textContent=g.name;bn.dataset.text=g.name;
+  $('#bDesc').innerHTML=`♪ ${g.hint}<br>♪ <b>「${g.pat.B.call}」「${g.pat.C.call}」</b>の合図で特別パターン!<br>♪ 音をきいてリズムにのろう(音量オン推奨)`;
+  briefScr.hidden=false;
+}
+function renderMenu(){
+  const grid=$('#menuGrid');
+  grid.innerHTML='';
+  GAMES.forEach(g=>{
+    const b=BEST[g.id];
+    const card=document.createElement('button');
+    card.className='card';
+    card.innerHTML=`<span class="ic">${g.icon}</span><span class="nm">${g.name}</span>
+      <span class="bs">${b?'★'+b.score+'点 '+b.rank:'ー'}</span>`;
+    card.addEventListener('click',()=>openBrief(g));
+    grid.appendChild(card);
+  });
+}
+
+/* ================= input & judging ================= */
+function onTap(){
+  if(state!=='play')return;
+  if(AC.state==='suspended')AC.resume();
+  const now=AC.currentTime;
+  let best=null,bestD=GOOD+.001;
+  for(let i=missIdx;i<song.hits.length;i++){
+    const h=song.hits[i];
+    if(h.judged)continue;
+    const d=now-(startT+h.t);
+    if(d<-GOOD)break;
+    if(Math.abs(d)<bestD){bestD=Math.abs(d);best=h;}
+  }
+  if(!best){sWhiff(now+.001);pound(rabR);return;}
+  best.judged=true;
+  pound(rabR);squash(best.big);
+  song.seH(now+.001,best.big);
+  if(bestD<=PERF){
+    nP++;combo++;score+=100;
+    sDing(now+.02);judge('あっぱれ!','p');sparkle(best.big?12:6);
+    if(best.big)shake();
+  }else{
+    nG++;combo++;score+=60;
+    sGood(now+.02);judge('まずまず','g');
+  }
+  updateHud();
+}
+function onMiss(){
+  combo=0;nM++;
+  sMiss(AC.currentTime+.001);
+  judge('あちゃー…','m');
+  targetG.classList.remove('wob');void targetG.getBBox;targetG.classList.add('wob');
+  setTimeout(()=>targetG&&targetG.classList.remove('wob'),450);
+  updateHud();
+}
+function updateHud(){
+  scoreEl.textContent=score;scoreEl.dataset.text=score;
+  comboEl.textContent=combo>=2?combo+' コンボ!':'';
+}
+
+/* ================= visuals ================= */
+const poundTm=new Map();
+function pound(rab){
+  if(!rab)return;
+  rab.classList.add('pound');
+  clearTimeout(poundTm.get(rab.id));
+  poundTm.set(rab.id,setTimeout(()=>rab.classList.remove('pound'),120));
+}
+let sqTm=0;
+function squash(big){
+  if(!targetG)return;
+  targetG.classList.add(big?'sqbig':'sq');
+  clearTimeout(sqTm);
+  sqTm=setTimeout(()=>targetG&&targetG.classList.remove('sq','sqbig'),110);
+}
+let bubTm=0;
+function bubble(txt,ms=500){
+  bubbleEl.textContent=txt;
+  bubbleEl.classList.remove('on');void bubbleEl.offsetWidth;
+  bubbleEl.classList.add('on');
+  clearTimeout(bubTm);
+  bubTm=setTimeout(()=>bubbleEl.classList.remove('on'),ms);
+}
+function judge(txt,cls){
+  judgeEl.textContent=txt;judgeEl.dataset.text=txt;
+  judgeEl.className='otl '+cls;
+  void judgeEl.offsetWidth;
+  judgeEl.classList.add('on');
+}
+function sparkle(n){
+  for(let i=0;i<n;i++){
+    const s=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    s.setAttribute('cx',200+(Math.random()*40-20));
+    s.setAttribute('cy',452+(Math.random()*16-8));
+    s.setAttribute('r',2.5+Math.random()*2.5);
+    s.setAttribute('fill',Math.random()<.5?'#FFC93C':'#FFF6EE');
+    fxG.appendChild(s);
+    const a=Math.random()*Math.PI*2,d=34+Math.random()*44;
+    s.animate(
+      [{transform:'translate(0,0) scale(1)',opacity:1},
+       {transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d-22}px) scale(0)`,opacity:0}],
+      {duration:460+Math.random()*220,easing:'cubic-bezier(.2,.7,.4,1)'}
+    ).onfinish=()=>s.remove();
+  }
+}
+function shake(){
+  stage.animate(
+    [{transform:'translate(0,0)'},{transform:'translate(4px,-3px)'},
+     {transform:'translate(-4px,2px)'},{transform:'translate(2px,1px)'},{transform:'translate(0,0)'}],
+    {duration:220}
+  );
+}
+
+/* ================= wiring ================= */
+stage.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button'))return;
+  if(state==='menu'||state==='brief')return;
+  e.preventDefault();
+  onTap();
+});
+addEventListener('keydown',e=>{
+  if(e.repeat)return;
+  if(e.code==='Space'||e.code==='Enter'){
+    if(state==='play'){e.preventDefault();onTap();}
+  }
+});
+$('#bStart').addEventListener('click',()=>startGame(G));
+$('#bBack').addEventListener('click',showMenu);
+$('#againBtn').addEventListener('click',()=>startGame(G));
+$('#menuBtn').addEventListener('click',showMenu);
+quitBtn.addEventListener('click',showMenu);
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+
+setScene(GAMES[0]);
+renderMenu();
+</script>
+</html>
