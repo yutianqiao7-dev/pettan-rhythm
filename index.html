@@ -28,32 +28,94 @@
   svg{display:block}
   #scene{position:absolute;inset:0;width:100%;height:100%}
 
-  /* ---- scene animation states ---- */
-  .kine{
-    transform-box:fill-box;
-    transform-origin:50% 96%;
-    transform:rotate(-24deg);
-    transition:transform .18s cubic-bezier(.34,1.56,.64,1);
-  }
-  .rab.pound .kine{
-    transform:rotate(58deg);
-    transition-duration:.055s;
-  }
-  .rab .torso{
-    transform-box:fill-box;transform-origin:50% 100%;
-    transition:transform .16s ease-out;
-  }
-  .rab.pound .torso{transform:translateY(4px) scaleY(.96);transition-duration:.055s}
-  #targetG{
-    transform-box:fill-box;transform-origin:50% 100%;
-    transition:transform .16s cubic-bezier(.34,1.56,.64,1);
-  }
-  #targetG.sq{transform:scale(1.2,.55);transition-duration:.05s}
-  #targetG.sqbig{transform:scale(1.42,.4);transition-duration:.05s}
+  /* ---- scene animation states (default = mochi-style pound) ---- */
+  .kine{transform-box:fill-box;transform-origin:50% 96%;transform:rotate(-24deg)}
+  .rab.pound .kine{animation:swing .22s ease-out}
+  @keyframes swing{0%{transform:rotate(-24deg)}30%{transform:rotate(58deg)}100%{transform:rotate(-24deg)}}
+  .rab .torso{transform-box:fill-box;transform-origin:50% 100%}
+  .rab.pound .torso{animation:dip .22s ease-out}
+  @keyframes dip{30%{transform:translateY(4px) scaleY(.96)}}
+  #targetG{transform-box:fill-box;transform-origin:50% 100%}
+  #targetG.sq{animation:squish .24s ease-out}
+  @keyframes squish{30%{transform:scale(1.2,.55)}}
+  #targetG.sqbig{animation:squishBig .3s ease-out}
+  @keyframes squishBig{30%{transform:scale(1.42,.4)}}
   #targetG.wob{animation:wob .4s ease-out}
   @keyframes wob{25%{transform:translateX(-5px) rotate(-4deg)}55%{transform:translateX(4px) rotate(3deg)}}
   .star{animation:tw 2.6s ease-in-out infinite}
   @keyframes tw{50%{opacity:.15}}
+
+  /* yaki: fanning cat + somersaulting skewer */
+  [data-game=yaki] .kine{transform:rotate(-8deg)}
+  [data-game=yaki] .rab.pound .kine{animation:fanwave .3s ease-in-out}
+  @keyframes fanwave{0%,100%{transform:rotate(-8deg)}40%{transform:rotate(-64deg)}70%{transform:rotate(6deg)}}
+  [data-game=yaki] .rab.pound .torso{animation:bop .3s ease-out}
+  [data-game=yaki] #targetG.sq{animation:skflip .34s ease-out}
+  @keyframes skflip{45%{transform:translateY(-16px) rotate(180deg)}100%{transform:rotate(360deg)}}
+  [data-game=yaki] #targetG.sqbig{animation:skflipBig .42s ease-out}
+  @keyframes skflipBig{45%{transform:translateY(-28px) rotate(360deg)}100%{transform:rotate(720deg)}}
+
+  /* ninja: wide slash + forward lunge, dummy staggers */
+  [data-game=ninja] .kine{transform:rotate(10deg)}
+  [data-game=ninja] .rab.pound .kine{animation:slashK .18s ease-in}
+  @keyframes slashK{0%{transform:rotate(-60deg)}55%{transform:rotate(120deg)}100%{transform:rotate(10deg)}}
+  [data-game=ninja] .rab.pound .torso{animation:lunge .18s ease-out}
+  @keyframes lunge{40%{transform:translateX(10px)}}
+  [data-game=ninja] #targetG.sq,[data-game=ninja] #targetG.sqbig{animation:stagger .3s ease-out}
+  @keyframes stagger{30%{transform:rotate(9deg) translateX(5px)}65%{transform:rotate(-5deg)}}
+
+  /* frog: hop & sing, leaf conducts */
+  [data-game=frog] .rab.pound .torso{animation:hop .3s ease-out}
+  @keyframes hop{35%{transform:translateY(-12px)}70%{transform:translateY(0) scaleY(.94)}}
+  [data-game=frog] .rab.pound .kine{animation:leafwave .3s ease-in-out}
+  @keyframes leafwave{40%{transform:rotate(-58deg)}}
+  [data-game=frog] #targetG.sq,[data-game=frog] #targetG.sqbig{animation:hop .3s ease-out}
+
+  /* sushi: quick pat */
+  [data-game=sushi] .rab.pound .kine{animation:pat .18s ease-out}
+  @keyframes pat{35%{transform:rotate(34deg)}}
+
+  /* taiko: sharp chop, drum pulses (no squash) */
+  [data-game=taiko] .kine{transform:rotate(-36deg)}
+  [data-game=taiko] .rab.pound .kine{animation:chop .16s ease-out}
+  @keyframes chop{0%{transform:rotate(-72deg)}40%{transform:rotate(28deg)}100%{transform:rotate(-36deg)}}
+  [data-game=taiko] #targetG.sq{animation:drumP .2s ease-out}
+  @keyframes drumP{30%{transform:scale(1.06)}}
+  [data-game=taiko] #targetG.sqbig{animation:drumPB .26s ease-out}
+  @keyframes drumPB{30%{transform:scale(1.13)}}
+
+  /* space: record always spins, scratch on hit, glowstick rave */
+  [data-game=space] #targetG{animation:spin 4s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  [data-game=space] #targetG.sq,[data-game=space] #targetG.sqbig{animation:scratch .25s ease-out}
+  @keyframes scratch{35%{transform:rotate(-38deg)}100%{transform:rotate(360deg)}}
+  [data-game=space] .rab.pound .kine{animation:rave .25s ease-out}
+  @keyframes rave{40%{transform:rotate(-85deg)}}
+  [data-game=space] .rab.pound .torso{animation:bop .25s ease-out}
+  @keyframes bop{40%{transform:translateY(-6px)}}
+
+  /* mole: caller pops out of the ground, player winds up big, stake sinks */
+  [data-game=mole] #rabL.pound .kine{animation:none}
+  [data-game=mole] #rabL.pound .torso{animation:molepop .3s ease-out}
+  @keyframes molepop{0%{transform:translateY(12px) scaleY(.78)}45%{transform:translateY(-16px)}100%{transform:translateY(0)}}
+  [data-game=mole] #rabR.pound .kine{animation:bigswing .24s ease-in}
+  @keyframes bigswing{0%{transform:rotate(-72deg)}45%{transform:rotate(66deg)}100%{transform:rotate(-24deg)}}
+  [data-game=mole] #targetG.sq,[data-game=mole] #targetG.sqbig{animation:sink .25s ease-out}
+  @keyframes sink{40%{transform:translateY(7px) scaleY(.9)}}
+
+  /* cheer: both jump, pompom shimmy, star spin-pops */
+  [data-game=cheer] .rab.pound .torso{animation:hop .28s ease-out}
+  [data-game=cheer] .rab.pound .kine{animation:shimmy .28s ease-in-out}
+  @keyframes shimmy{25%{transform:rotate(-75deg)}60%{transform:rotate(20deg)}}
+  [data-game=cheer] #targetG.sq{animation:starpop .3s ease-out}
+  @keyframes starpop{40%{transform:scale(1.22) rotate(18deg)}}
+  [data-game=cheer] #targetG.sqbig{animation:starpopB .36s ease-out}
+  @keyframes starpopB{40%{transform:scale(1.42) rotate(-24deg)}}
+
+  /* robot: straight piston press, no windup */
+  [data-game=robot] .kine{transform:rotate(0deg)}
+  [data-game=robot] .rab.pound .kine{animation:piston .2s ease-out}
+  @keyframes piston{35%{transform:translateY(12px)}}
 
   /* ---- outlined pop text ---- */
   .otl{position:relative;z-index:0;color:var(--text)}
@@ -194,7 +256,8 @@
 
   @media (prefers-reduced-motion:reduce){
     .star{animation:none}
-    .kine,.rab .torso,#targetG{transition-duration:.01s}
+    [data-game=space] #targetG{animation:none}
+    .rab.pound .kine,.rab.pound .torso,#targetG.sq,#targetG.sqbig{animation-duration:.01s}
   }
 </style>
 
@@ -625,7 +688,7 @@ const TARGET={
 /* ================= game definitions ================= */
 const L_STD=['I','I','A','A','A','A','A','A','B','A','B','B','A','B','C','A','C','B','C','C','A','B','C','F'];
 const GAMES=[
-  {id:'mochi',name:'ぺったんもちつき',icon:'🍡',bpm:112,se:'don',lead:'triangle',cueWord:'ぺったん',
+  {id:'mochi',name:'ぺったんもちつき',icon:'🍡',bpm:112,se:'don',lead:'triangle',cueWord:'ぺったん',cueTarget:true,
    hint:'おてほん3回→4はく目でタップ!',how:'きほんのコール&レスポンス。まずはここから!',
    melody:[[74,0,76,74,71,0,69,71],[74,0,76,78,81,0,78,76]],bass:[38,45,47,45],jingle:[62,66,69,74,78,81],
    layout:L_STD,
@@ -635,7 +698,7 @@ const GAMES=[
         F:{cues:[0,1,2],hits:[3],big:true,call:'フィニッシュ!',at:2.45}},
    caller:{body:'#FFFFFF',ear:'long',inner:'#F7A8BC',tool:TOOL.kine},
    player:{body:'#FFFFFF',ear:'long',inner:'#F7A8BC',acc:hachimaki('#E8506B'),tool:TOOL.kine}},
-  {id:'yaki',name:'やきとり屋台',icon:'🍢',bpm:120,se:'sizzle',lead:'square',cueWord:'パタパタ',trapCue:true,
+  {id:'yaki',name:'やきとり屋台',icon:'🍢',bpm:120,se:'sizzle',lead:'square',cueWord:'パタパタ',trapCue:true,spark:['#F08A3C','#FFE05A'],
    hint:'こげた串(ブー音)は さわっちゃダメ!',how:'ニセの合図がまざる!「×」の音でタップしたら減点',
    melody:[[69,0,72,74,0,74,76,74],[79,0,76,74,76,74,72,69]],bass:[33,36,40,43],jingle:[57,60,62,64,67,69],
    layout:['I','I','A','A','A','A','A','B','A','B','B','A','C','B','C','C','B','C','A','B','C','F'],
@@ -645,7 +708,7 @@ const GAMES=[
         F:{cues:[0,1],traps:[2],hits:[3],big:true,call:'フィニッシュ!',at:1.5}},
    caller:{body:'#F2A03C',ear:'cat',inner:'#E07B2A',tool:TOOL.uchiwa('#E8506B')},
    player:{body:'#FFFFFF',ear:'cat',inner:'#F7A8BC',acc:hachimaki('#3E6E8E'),tool:TOOL.uchiwa('#3E6E8E')}},
-  {id:'ninja',name:'忍者しゅぎょう',icon:'🥷',bpm:126,se:'slash',lead:'triangle',cueWord:'シュッ',
+  {id:'ninja',name:'忍者しゅぎょう',icon:'🥷',bpm:126,se:'slash',lead:'triangle',cueWord:'シュッ',hitFx:'slash',
    hint:'とんでくるタケを ついた瞬間に斬る!',how:'シュッと投げられた竹が とどく瞬間にタップ。ウラから来ることも…',
    flySvg:'<rect x="-5" y="-16" width="10" height="32" rx="5" fill="#7BB35A"/><path d="M-5 -5 H5 M-5 6 H5" stroke="#5B8C3E" stroke-width="2"/>',
    melody:[[76,0,0,72,71,0,72,0],[67,66,64,0,66,67,71,0]],bass:[40,40,47,43],jingle:[64,66,67,71,72,76],
@@ -656,7 +719,7 @@ const GAMES=[
         F:{cues:[0,.5,1],hits:[2,2.5,3],fly:true,big:true,call:'フィニッシュ!',at:1.5}},
    caller:{body:'#5C6B77',ear:'none',hood:true,tool:TOOL.katana},
    player:{body:'#33415C',ear:'none',hood:true,acc:hachimaki('#E8506B'),tool:TOOL.katana}},
-  {id:'frog',name:'ケロケロがっしょう',icon:'🐸',bpm:100,se:'croak',lead:'sine',cueWord:'ケロッ',
+  {id:'frog',name:'ケロケロがっしょう',icon:'🐸',bpm:100,se:'croak',lead:'sine',cueWord:'ケロッ',cueFx:'note',hitFx:'note',spark:['#D9F27E','#FFF4DC'],
    hint:'きこえたリズムを そのまままねっこ!',how:'なが〜いフレーズも まるごとおぼえて復唱!',
    melody:[[65,67,69,0,72,0,69,67],[74,72,69,67,65,0,72,0]],bass:[41,45,48,45],jingle:[65,67,69,72,74,77],
    layout:['I','I','A','A','A','A','B','A','B','C','B','C','D','C','D','E','A','D','F'],
@@ -668,7 +731,7 @@ const GAMES=[
         F:{cues:[0,1],hits:[2,3],big:true,call:'フィニッシュ!',at:1.5}},
    caller:{body:'#6FBF5A',ear:'frog',belly:'#D8EFC0',tool:TOOL.leaf},
    player:{body:'#4EA84E',ear:'frog',belly:'#D8EFC0',acc:hachimaki('#F2C94C'),tool:TOOL.leaf}},
-  {id:'sushi',name:'おすしにぎり職人',icon:'🍣',bpm:108,se:'peta',lead:'triangle',cueWord:'ぺた',
+  {id:'sushi',name:'おすしにぎり職人',icon:'🍣',bpm:108,se:'peta',lead:'triangle',cueWord:'ぺた',cueTarget:true,
    hint:'どんどん はやくなる!ついてこい!',how:'とちゅうで3回スピードアップ!108→144BPM',
    tempoAt:{8:120,14:132,19:144},
    melody:[[76,0,79,76,74,0,72,74],[76,79,81,79,76,74,72,0]],bass:[36,43,45,43],jingle:[60,64,67,72,76,79],
@@ -678,7 +741,7 @@ const GAMES=[
         F:{cues:[0,1,2],hits:[3],big:true,call:'フィニッシュ!',at:2.45}},
    caller:{body:'#FFFFFF',ear:'none',acc:toque,tool:TOOL.shamoji},
    player:{body:'#FFFFFF',ear:'none',acc:hachimaki('#3E6E8E'),tool:TOOL.shamoji}},
-  {id:'taiko',name:'まつり太鼓',icon:'🥁',bpm:132,se:'taiko',lead:'triangle',cueWord:'ドン',
+  {id:'taiko',name:'まつり太鼓',icon:'🥁',bpm:132,se:'taiko',lead:'triangle',cueWord:'ドン',cueTarget:true,cueFx:'ring',hitFx:'ring',
    hint:'音が止まっても 心の中でカウント!',how:'「しずかに…!」で演奏がストップ。たよりは太鼓だけ',
    melody:[[0,0,81,0,0,79,76,0],[81,0,0,79,81,79,76,0]],bass:[38,38,45,45],jingle:[69,74,76,79,81,84],
    layout:['I','I','A','A','A','A','B','A','B','B','Q','A','Q','B','C','Q','C','C','Q','B','C','F'],
@@ -689,7 +752,7 @@ const GAMES=[
         F:{cues:[0,1,2],hits:[3],big:true,call:'フィニッシュ!',at:2.45}},
    caller:{body:'#B07A4F',ear:'round',inner:'#8A5A38',acc:hachimaki('#3E6E8E'),tool:TOOL.bachi},
    player:{body:'#B07A4F',ear:'round',inner:'#8A5A38',acc:hachimaki('#E8506B'),tool:TOOL.bachi}},
-  {id:'space',name:'スペースDJ',icon:'🛸',bpm:124,se:'zap',lead:'sawtooth',cueWord:'ピュン',
+  {id:'space',name:'スペースDJ',icon:'🛸',bpm:124,se:'zap',lead:'sawtooth',cueWord:'ピュン',hitFx:'laser',spark:['#8FF7E0','#B39CF5'],
    hint:'ウラ拍(スキマ)でタップ!',how:'「ウラで4つ!」が来たら ビートのあいだを刻め!',
    melody:[[69,0,72,0,76,0,72,71],[79,76,72,76,71,0,69,0]],bass:[33,40,43,40],jingle:[57,64,69,72,76,81],
    layout:['I','I','A','A','A','A','B','A','B','B','O','B','O','A','O','B','O','F'],
@@ -699,7 +762,7 @@ const GAMES=[
         F:{cues:[0,1,2],hits:[3],big:true,call:'フィニッシュ!',at:2.45}},
    caller:{body:'#7FE0C3',ear:'antenna',tool:TOOL.star},
    player:{body:'#B39CF5',ear:'antenna',tool:TOOL.star}},
-  {id:'mole',name:'もぐらこうじ',icon:'🔨',bpm:116,se:'ponk',lead:'square',cueWord:'ピョ!',
+  {id:'mole',name:'もぐらこうじ',icon:'🔨',bpm:116,se:'ponk',lead:'square',cueWord:'ピョ!',spark:['#C89B72','#F2C94C'],
    hint:'ピョ!と鳴いたら 1拍あとにトン!',how:'合図はいつ来るかわからない。反射神経しょうぶ!',
    melody:[[67,69,71,0,74,0,71,69],[76,74,71,74,69,0,67,0]],bass:[31,35,38,35],jingle:[55,62,67,71,74,79],
    layout:['I','I','A','A','A','A','B','A','B','B','A','C','B','C','C','B','C','C','A','B','C','F'],
@@ -709,7 +772,7 @@ const GAMES=[
         F:{cues:[0,2],hits:[1,3],big:true,call:'フィニッシュ!',at:-0.5}},
    caller:{body:'#9C6B4A',ear:'round',inner:'#C89B72',belly:'#C89B72',acc:'<ellipse cx="30" cy="-77" rx="6" ry="5" fill="#E89AA8"/>',tool:TOOL.piko},
    player:{body:'#8A5A38',ear:'round',inner:'#C89B72',belly:'#C89B72',acc:'<ellipse cx="30" cy="-77" rx="6" ry="5" fill="#E89AA8"/>'+hachimaki('#F2C94C'),tool:TOOL.piko}},
-  {id:'cheer',name:'おうえんだん',icon:'📣',bpm:140,se:'clap',lead:'square',cueWord:'ソレ',
+  {id:'cheer',name:'おうえんだん',icon:'📣',bpm:140,se:'clap',lead:'square',cueWord:'ソレ',spark:['#E8506B','#FFE05A','#9AD8FF'],
    hint:'3・3・7拍子を おぼえてまねしろ!',how:'クライマックスは337びょうし13連発を丸ごと復唱!',
    melody:[[72,72,76,0,79,79,81,0],[84,81,79,76,74,74,72,0]],bass:[36,36,43,43],jingle:[60,64,67,72,76,79],
    layout:['I','I','A','A','A','A','B','A','B','B','A','B','S','A','B','S','F'],
@@ -720,7 +783,7 @@ const GAMES=[
         F:{cues:[0,.5,1],hits:[2,2.5,3],big:true,call:'フィニッシュ!',at:1.5}},
    caller:{body:'#E8506B',ear:'none',acc:hachimaki('#FFF4DC'),tool:TOOL.uchiwa('#FFC93C')},
    player:{body:'#F2C94C',ear:'none',acc:hachimaki('#E8506B'),tool:TOOL.pompom}},
-  {id:'robot',name:'ロボこうじょう',icon:'🤖',bpm:96,se:'clank',lead:'square',cueWord:'ガシャ',trapCue:false,
+  {id:'robot',name:'ロボこうじょう',icon:'🤖',bpm:96,se:'clank',lead:'square',cueWord:'ガシャ',trapCue:false,cueTarget:true,spark:['#FFB13C','#FFE05A'],
    hint:'おやすみの拍は おさない!',how:'まいはくプレス!でもお手本が休んだ拍は 押しちゃダメ',
    melody:[[64,0,67,64,71,0,69,67],[74,71,69,67,64,0,64,0]],bass:[28,28,35,31],jingle:[52,59,64,67,71,76],
    layout:['I','I','A','A','A','A','M','A','M','M','R','M','R','A','M','R','A','F'],
@@ -733,6 +796,7 @@ const GAMES=[
 ];
 
 function setScene(g){
+  stage.dataset.game=g.id;
   world.innerHTML=BG[g.id]()+TARGET[g.id]
     +critter('rabL',108,false,g.caller)
     +critter('rabR',292,true,g.player)
@@ -772,7 +836,9 @@ function buildSong(g){
     const learn=playableIdx<2;
     p.cues.forEach((b,k)=>{
       const flyDur=p.fly?(p.hits[k]-b)*spb:0;
-      ev.push({t:T(b),a:t=>seC(t),v:()=>{pound(rabL);squash(false);
+      ev.push({t:T(b),a:t=>seC(t),v:()=>{pound(rabL);
+        if(g.cueTarget)squash(false);
+        if(g.cueFx)fxSpawn(g.cueFx,false);
         if(flyDur)flyObj(flyDur);
         if(learn)bubble(g.cueWord,330);}});
     });
@@ -933,6 +999,7 @@ function onTap(){
   }
   best.judged=true;
   pound(rabR);squash(best.big);
+  if(G.hitFx)fxSpawn(G.hitFx,best.big);
   song.seH(now+.001,best.big);
   if(bestD<=PERF){
     nP++;combo++;score+=100;
@@ -971,16 +1038,57 @@ function updateHud(){
 const poundTm=new Map();
 function pound(rab){
   if(!rab)return;
+  rab.classList.remove('pound');
+  void rab.getBoundingClientRect();
   rab.classList.add('pound');
   clearTimeout(poundTm.get(rab.id));
-  poundTm.set(rab.id,setTimeout(()=>rab.classList.remove('pound'),120));
+  poundTm.set(rab.id,setTimeout(()=>rab.classList.remove('pound'),460));
 }
 let sqTm=0;
 function squash(big){
   if(!targetG)return;
+  targetG.classList.remove('sq','sqbig');
+  void targetG.getBoundingClientRect();
   targetG.classList.add(big?'sqbig':'sq');
   clearTimeout(sqTm);
-  sqTm=setTimeout(()=>targetG&&targetG.classList.remove('sq','sqbig'),110);
+  sqTm=setTimeout(()=>targetG&&targetG.classList.remove('sq','sqbig'),460);
+}
+function fxSpawn(kind,big){
+  if(!fxG)return;
+  const NS='http://www.w3.org/2000/svg';
+  if(kind==='ring'){
+    const c=document.createElementNS(NS,'circle');
+    c.setAttribute('cx',200);c.setAttribute('cy',452);c.setAttribute('r',big?34:24);
+    c.setAttribute('fill','none');c.setAttribute('stroke','#FFF4DC');c.setAttribute('stroke-width',big?6:4);
+    c.style.transformBox='fill-box';c.style.transformOrigin='center';
+    fxG.appendChild(c);
+    c.animate([{transform:'scale(1)',opacity:.9},{transform:`scale(${big?2.4:1.8})`,opacity:0}],
+      {duration:big?450:320,easing:'ease-out'}).onfinish=()=>c.remove();
+  }else if(kind==='note'){
+    const g2=document.createElementNS(NS,'g');
+    const x=168+Math.random()*64;
+    g2.innerHTML='<ellipse cx="0" cy="0" rx="7" ry="5.5" fill="#FFF4DC" transform="rotate(-20)"/>'
+      +'<rect x="5" y="-26" width="3" height="26" rx="1.5" fill="#FFF4DC"/>'
+      +'<path d="M5 -26 q10 2 12 9" stroke="#FFF4DC" stroke-width="3" fill="none"/>';
+    fxG.appendChild(g2);
+    g2.animate([{transform:`translate(${x}px,436px)`,opacity:1},
+      {transform:`translate(${x+(Math.random()*24-12)}px,374px)`,opacity:0}],
+      {duration:620,easing:'ease-out'}).onfinish=()=>g2.remove();
+  }else if(kind==='slash'){
+    const p=document.createElementNS(NS,'path');
+    p.setAttribute('d','M156 412 Q200 452 246 488');
+    p.setAttribute('stroke','#FFFFFF');p.setAttribute('stroke-width','7');
+    p.setAttribute('fill','none');p.setAttribute('stroke-linecap','round');
+    fxG.appendChild(p);
+    p.animate([{opacity:1},{opacity:.85,offset:.6},{opacity:0}],
+      {duration:220,easing:'ease-out'}).onfinish=()=>p.remove();
+  }else if(kind==='laser'){
+    const r=document.createElementNS(NS,'rect');
+    r.setAttribute('x',190);r.setAttribute('y',96);r.setAttribute('width',12);
+    r.setAttribute('height',360);r.setAttribute('rx',6);r.setAttribute('fill','#8FF7E0');
+    fxG.appendChild(r);
+    r.animate([{opacity:.95},{opacity:0}],{duration:260,easing:'ease-out'}).onfinish=()=>r.remove();
+  }
 }
 let bubTm=0;
 function bubble(txt,ms=500){
@@ -1015,7 +1123,8 @@ function sparkle(n){
     s.setAttribute('cx',200+(Math.random()*40-20));
     s.setAttribute('cy',452+(Math.random()*16-8));
     s.setAttribute('r',2.5+Math.random()*2.5);
-    s.setAttribute('fill',Math.random()<.5?'#FFC93C':'#FFF6EE');
+    const cols=(G&&G.spark)||['#FFC93C','#FFF6EE'];
+    s.setAttribute('fill',cols[Math.floor(Math.random()*cols.length)]);
     fxG.appendChild(s);
     const a=Math.random()*Math.PI*2,d=34+Math.random()*44;
     s.animate(
